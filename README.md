@@ -1,4 +1,4 @@
-<p align="center"><img src="Preview/Owl.png" alt="Owl app icon" width="96"></p>
+<p align="center"><img src="https://cdn.jsdelivr.net/gh/sztephen/Owl@v1.1.2/Preview/Owl.png" alt="Owl app icon" width="96"></p>
 <h1 align="center">Owl</h1>
 <p align="center">Keep your MacBook awake from the menu bar, even with the lid closed.</p>
 <p align="center">
@@ -7,7 +7,7 @@
   <a href="LICENSE">Noncommercial license</a>
 </p>
 
-![Owl’s blue grid around the edges of a sample night sky wallpaper](Preview/BlueGrid.png)
+![Owl’s blue grid around the edges of a sample night sky wallpaper](https://cdn.jsdelivr.net/gh/sztephen/Owl@v1.1.2/Preview/BlueGrid.png)
 
 As you close the lid, a blue grid fades in around the edges of your screen. It reminds you that Owl is on. The preview above shows the grid at full brightness.
 
@@ -24,18 +24,18 @@ The download is for **Apple silicon Macs running macOS 13 or later**. This build
 **Right-click** or **Option-click** the owl to open the menu. Choose **Preview Blue Grid** to try the effect for three seconds without changing sleep settings.
 
 <p align="center">
-  <img src="Preview/Menu.png" alt="Owl menu with sleep modes, lid angle, grid preview and login options" width="325">
+  <img src="https://cdn.jsdelivr.net/gh/sztephen/Owl@v1.1.2/Preview/Menu.png" alt="Owl menu with sleep modes, lid angle, grid preview and login options" width="325">
   &nbsp;&nbsp;
-  <img src="Preview/Angles.png" alt="Grid starting angle menu with 65 degrees selected" width="83">
+  <img src="https://cdn.jsdelivr.net/gh/sztephen/Owl@v1.1.2/Preview/Angles.png" alt="Grid starting angle menu with 65 degrees selected" width="83">
 </p>
 
 **Start Blue Grid At** defaults to **65°**. Choose a larger angle to see the grid earlier. Automatic fading needs a compatible lid-angle sensor. The grid leaves the center clear and lets clicks through.
 
 | Icon | Meaning |
 | --- | --- |
-| <img src="Preview/Blue.png" width="22" alt="Blue owl"> Blue | Owl is keeping your Mac awake with the lid open or closed. The built-in screen may still go dark. |
-| <img src="Preview/Purple.png" width="22" alt="Purple owl"> Purple | Open-lid mode keeps the screen awake without administrator approval. |
-| <img src="Preview/Amber.png" width="22" alt="Amber owl"> Amber | Owl is waiting for approval, restoring sleep, or needs attention. Open the menu for details. |
+| <img src="https://cdn.jsdelivr.net/gh/sztephen/Owl@v1.1.2/Preview/Blue.png" width="22" alt="Blue owl"> Blue | Owl is keeping your Mac awake with the lid open or closed. The built-in screen may still go dark. |
+| <img src="https://cdn.jsdelivr.net/gh/sztephen/Owl@v1.1.2/Preview/Purple.png" width="22" alt="Purple owl"> Purple | Open-lid mode keeps the screen awake without administrator approval. |
+| <img src="https://cdn.jsdelivr.net/gh/sztephen/Owl@v1.1.2/Preview/Amber.png" width="22" alt="Amber owl"> Amber | Owl is waiting for approval, restoring sleep, or needs attention. Open the menu for details. |
 
 ## Using Owl safely
 
