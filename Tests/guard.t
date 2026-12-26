@@ -20,7 +20,7 @@ sub read_file {
 my $guard = read_file('Sources/guard.pl');
 $guard =~ s{/usr/bin/pmset}{$tmp/pmset}g or die;
 $guard =~ s{/usr/sbin/ioreg}{$tmp/ioreg}g or die;
-write_file("$tmp/pmset","#!/bin/sh\necho \"\$*\" >> $tmp/log\n");
+write_file("$tmp/pmset","#!/bin/sh\n[ \"\$3\" = 0 ] && /bin/sleep 0.2\necho \"\$*\" >> $tmp/log\n");
 write_file("$tmp/ioreg",qq{#!/bin/sh\necho '"SleepDisabled" = No'\n});
 use IO::Socket::UNIX;
 $guard =~ s/\$owned \? 90/\$owned ? 1/ or die;
@@ -45,7 +45,7 @@ sub exchange {
 $SIG{ALRM}=sub {die "Test timeout"};
 $SIG{PIPE}="IGNORE";
 alarm 15;
-for my $case ('repeat','signal','hang','crash','invalid') {
+for my $case ('repeat','signal','hang','crash','invalid','half-close') {
     unlink "$tmp/log";
     my ($pid,$socket)=launch($$);
     is(exchange($socket,'+'),'1',"$case started");
@@ -60,6 +60,11 @@ for my $case ('repeat','signal','hang','crash','invalid') {
     if($case eq 'signal') {kill 'TERM',$pid;}
     if($case eq 'crash') {close $socket;}
     if($case eq 'invalid') {syswrite($socket,'x',1);}
+    if($case eq 'half-close') {shutdown($socket,1);}
+    if($case =~ /^(?:signal|hang|invalid|half-close)$/) {
+        is(sysread($socket,my $end,1),0,"$case closed the connection");
+        is(log_entries(),$cycle,"$case restored sleep before closing");
+    }
     waitpid($pid,0);
     is(log_entries(),$case eq 'repeat' ? $cycle.$cycle : $cycle,"$case restored only owned changes");
 }

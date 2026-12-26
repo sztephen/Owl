@@ -7,7 +7,9 @@ use IO::Socket::UNIX;
 my ($pid) = ($ARGV[0] // '') =~ /\A([1-9][0-9]{0,8})\z/;
 my ($name) = ($ARGV[1] // '') =~ m{\A(/private/tmp/owl-[a-zA-Z0-9_]{10})\z};
 die "Invalid session" unless $pid && $name;
-my $channel = IO::Socket::UNIX->new(Type => SOCK_STREAM, Peer => "$name/control") or die "No session";
+# A package variable stays open through END, so Owl sees the connection
+# close only after sleep has been restored.
+our $channel = IO::Socket::UNIX->new(Type => SOCK_STREAM, Peer => "$name/control") or die "No session";
 # Darwin SOL_LOCAL / LOCAL_PEERPID. Only serve the originating process.
 my $peer = getsockopt($channel,0,2);
 die "Wrong session" unless defined($peer) && unpack('i',$peer) == $pid;

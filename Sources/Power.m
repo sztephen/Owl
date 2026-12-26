@@ -86,7 +86,7 @@ static NSString *const marker=@"OwlPendingRestore";
     NSTimer *_timer;
     NSTimeInterval _start;
     NSString *_reason;
-    BOOL _requested, _confirmed, _repairing;
+    BOOL _requested, _confirmed, _repairing, _leaving;
 }
 - (instancetype)init {
     if((self=[super init])) {
@@ -96,7 +96,7 @@ static NSString *const marker=@"OwlPendingRestore";
     }
     return self;
 }
-- (BOOL)approved { return _peer>=0; }
+- (BOOL)approved { return _peer>=0 && !_leaving; }
 - (void)setMode:(PowerState)mode message:(NSString *)text {
     _state=mode; _message=text.copy;
     [_timer invalidate]; _timer=nil;
@@ -131,9 +131,22 @@ static NSString *const marker=@"OwlPendingRestore";
 }
 - (void)disconnect {
     [self closeListener];
+    // Keep reading. The guard closes its end only after restoring sleep.
+    if(self.approved) { _leaving=YES; shutdown(_peer,SHUT_WR); }
+}
+- (void)guardExited {
     if(_readSource) { dispatch_source_cancel(_readSource); _readSource=nil; }
-    if(_peer>=0) shutdown(_peer,SHUT_RDWR);
-    _peer=-1;
+    _peer=-1; _leaving=NO;
+    [self finished];
+}
+- (void)approvalEnded:(NSTask *)task {
+    if(task!=_task) return;
+    BOOL started=!_repairing && task.terminationStatus==0 && _state==Authorizing;
+    _task=nil;
+    if(_peer>=0) return;
+    // The guard runs in the background and may not have connected yet.
+    if(started) _start=NSProcessInfo.processInfo.systemUptime;
+    else [self finished];
 }
 - (void)finished {
     _task=nil;
@@ -154,10 +167,11 @@ static NSString *const marker=@"OwlPendingRestore";
     }
 }
 - (void)sendCommand:(char)command {
-    if(_peer<0 || send(_peer,&command,1,0)!=1) [self disconnect];
+    if(!self.approved || send(_peer,&command,1,0)!=1) [self disconnect];
 }
 - (void)requestAwake {
     _requested=YES; _confirmed=NO;
+    _start=NSProcessInfo.processInfo.systemUptime;
     [NSUserDefaults.standardUserDefaults setBool:YES forKey:marker];
     [self sendCommand:'+'];
 }
@@ -166,7 +180,7 @@ static NSString *const marker=@"OwlPendingRestore";
     char response;
     ssize_t n=recv(_peer,&response,1,0);
     if(n<0 && (errno==EAGAIN || errno==EINTR)) return;
-    if(n!=1) { [self disconnect]; return; }
+    if(n!=1) { [self guardExited]; return; }
     if((_state==Authorizing && response=='1') || (_state==Restoring && response=='0')) {
         _confirmed=YES;
         [self check];
@@ -223,7 +237,9 @@ static NSString *const marker=@"OwlPendingRestore";
     if(!repair) {
         if(![self listenForGuard]) { [self setMode:Off message:@"Couldn’t start a session"]; return; }
         NSString *source=[[NSString stringWithUTF8String:guardSource] stringByReplacingOccurrencesOfString:@"'" withString:@"'\\''"];
-        cmd=[NSString stringWithFormat:@"/usr/bin/perl -T -e '%@' %d %@",source,getpid(),_lease];
+        // Run in the background so osascript exits after approval. It polls
+        // for a cancel event the whole time it waits on a command.
+        cmd=[NSString stringWithFormat:@"/usr/bin/perl -T -e '%@' %d %@ >/dev/null 2>&1 &",source,getpid(),_lease];
         prompt=@"Allow Owl to toggle closed-lid sleep until you quit Owl. Turn it off before packing your Mac away.";
     }
     _task=[NSTask new];
@@ -233,8 +249,7 @@ static NSString *const marker=@"OwlPendingRestore";
     _task.standardError=NSFileHandle.fileHandleWithNullDevice;
     __weak Power *owner=self;
     _task.terminationHandler=^(NSTask *task){
-        (void)task;
-        dispatch_async(dispatch_get_main_queue(),^{ [owner finished]; });
+        dispatch_async(dispatch_get_main_queue(),^{ [owner approvalEnded:task]; });
     };
     [self setMode:repair?Restoring:Authorizing message:nil];
     if(![_task launchAndReturnError:NULL]) [self finished];
@@ -256,7 +271,7 @@ static NSString *const marker=@"OwlPendingRestore";
         if(self.approved) {
             [self setMode:Authorizing message:nil];
             [self requestAwake];
-        } else if(!_task) [self authorize:NO];
+        } else if(!_task && _peer<0) [self authorize:NO];
         else [self setMode:Off message:@"Session ending. Try again shortly."];
         return;
     }
@@ -272,8 +287,9 @@ static NSString *const marker=@"OwlPendingRestore";
         [self sendCommand:'-'];
     } else if(_state==Authorizing) {
         [self disconnect];
-        if(_task.isRunning) [_task terminate];
         [self setMode:Restoring message:nil];
+        if(!_task) [self finished];
+        else if(_task.isRunning) [_task terminate];
     } else [self setMode:Off message:_reason];
 }
 - (void)endSession {
@@ -292,7 +308,7 @@ static NSString *const marker=@"OwlPendingRestore";
         return;
     }
     if(_state==Authorizing && (!_confirmed || SleepDisabled()!=1)) {
-        if(elapsed>(_requested?8:120)) { _reason=@"Approval timed out"; [self stop]; }
+        if(elapsed>(_requested || !_task ? 8 : 120)) { _reason=@"Approval timed out"; [self stop]; }
         return;
     }
     NSString *safety=ProtectionReason();
