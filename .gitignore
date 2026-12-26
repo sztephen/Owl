@@ -1,0 +1,9 @@
+.build/
+.DS_Store
+Owl.app/
+
+# Previous local builds and diagnostic artifacts
+/Owl Archive and Tests/
+
+# Original local design study
+/Preview/Grid.png
